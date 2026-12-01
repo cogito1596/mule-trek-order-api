@@ -1,0 +1,28 @@
+# =====================================================================
+#  UAT - ALL app properties in ONE file: plain + encrypted together
+#  Plain value      ${db.host}               DataWeave: p('db.host')
+#  Encrypted value  ${secure::db.password}   DataWeave: p('secure::db.password')
+#  Encrypted values are "![...]" and decrypt only with the UAT mule.key
+# =====================================================================
+app:
+  name: "mule-trek-order-api"
+
+env:
+  label: "UAT"
+
+http:
+  port: "8081"
+
+db:
+  host: "uat-orders-db.mule-trek.local"
+  user: "uat_order_user"
+  password: "![KzcKWGb17O1dEZX1xBOa3zUr29zMuAzhIVN7TQxK+L4=]"
+
+partner:
+  clientId: "uat-order-api-client"
+  apiKey: "![M/s+BD2oQAhw3RPmeW7uUoYStb6tgEwoyiILQNUptuo=]"
+  clientSecret: "![n9vV37A3/K4mhHoh7IVxUNy0iyh/ovThs7t2lIokIRw=]"
+  api:
+    host: "jsonplaceholder.typicode.com"
+    port: "443"
+    timeoutMs: "5000"

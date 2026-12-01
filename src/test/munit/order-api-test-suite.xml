@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+      xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+        http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+    <munit:config name="order-api-test-suite.xml" />
+
+    <munit:test name="health-returns-up" description="Health endpoint reports UP and the environment">
+        <munit:execution>
+            <flow-ref name="health-subflow" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('UP')]" />
+            <munit-tools:assert-that expression="#[payload.muleEnv]" is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
+    <!-- This test fails the Jenkins build if mule.key is wrong or missing:
+         a good way to show the class that the pipeline protects you -->
+    <munit:test name="secure-values-are-decrypted" description="Secure properties decrypt with the supplied mule.key">
+        <munit:execution>
+            <flow-ref name="config-subflow" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[payload.secureValuesLoaded]" is="#[MunitTools::equalTo(true)]" />
+            <munit-tools:assert-that expression="#[payload.secureValues.dbPassword]" is="#[MunitTools::endsWith('******')]" />
+        </munit:validation>
+    </munit:test>
+</mule>

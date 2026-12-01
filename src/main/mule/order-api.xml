@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+    <!-- ================= GET /api/health ================= -->
+    <flow name="get-health-api">
+        <http:listener config-ref="HTTP_Listener_config" path="/api/health" allowedMethods="GET" doc:name="GET /api/health" />
+        <flow-ref name="health-subflow" doc:name="health-subflow" />
+    </flow>
+
+    <sub-flow name="health-subflow">
+        <ee:transform doc:name="Health response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "UP",
+    app: p('app.name'),
+    environment: p('env.label'),
+    muleEnv: p('mule.env'),
+    timestamp: now()
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </sub-flow>
+
+    <!-- ================= GET /api/config =================
+         Teaching endpoint: proves which environment's values were loaded
+         and that the encrypted values were decrypted (shown masked). -->
+    <flow name="get-config-api">
+        <http:listener config-ref="HTTP_Listener_config" path="/api/config" allowedMethods="GET" doc:name="GET /api/config" />
+        <flow-ref name="config-subflow" doc:name="config-subflow" />
+    </flow>
+
+    <sub-flow name="config-subflow">
+        <logger level="INFO" doc:name="Log env (never log secrets)" message="#['Config requested in env=' ++ p('mule.env')]" />
+        <ee:transform doc:name="Config response (masked)">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+fun mask(s) = if (isEmpty(s)) "NOT LOADED" else (s[0 to 1] ++ "******")
+---
+{
+    environment: p('env.label'),
+    plainValues: {
+        dbHost: p('db.host'),
+        dbUser: p('db.user'),
+        partnerHost: p('partner.api.host'),
+        partnerClientId: p('partner.clientId'),
+        partnerTimeoutMs: p('partner.api.timeoutMs')
+    },
+    secureValues: {
+        dbPassword: mask(p('secure::db.password')),
+        partnerApiKey: mask(p('secure::partner.apiKey')),
+        partnerClientSecret: mask(p('secure::partner.clientSecret'))
+    },
+    secureValuesLoaded: !isEmpty(p('secure::db.password'))
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </sub-flow>
+
+    <!-- ================= GET /api/users/{id} =================
+         Calls an external API with env-specific host/timeout and a secure API key header -->
+    <flow name="get-user-api">
+        <http:listener config-ref="HTTP_Listener_config" path="/api/users/{id}" allowedMethods="GET" doc:name="GET /api/users/{id}">
+            <http:response statusCode="#[vars.httpStatus default 200]" />
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body><![CDATA[#[payload]]]></http:body>
+            </http:error-response>
+        </http:listener>
+        <set-variable variableName="userId" value="#[attributes.uriParams.id]" doc:name="userId" />
+        <http:request method="GET" config-ref="Partner_API_Request_config" path="/users/{id}" doc:name="GET partner /users/{id}">
+            <http:uri-params><![CDATA[#[{id: vars.userId}]]]></http:uri-params>
+        </http:request>
+        <ee:transform doc:name="Build response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    environment: p('env.label'),
+    user: {
+        id: payload.id,
+        name: payload.name,
+        email: payload.email,
+        city: payload.address.city
+    }
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <error-handler>
+            <on-error-continue type="HTTP:NOT_FOUND" doc:name="Not found">
+                <ee:transform doc:name="404">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{status: 404, message: "No user with id " ++ (vars.userId default "")}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus"><![CDATA[404]]></ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-continue>
+            <on-error-continue type="HTTP:CONNECTIVITY, HTTP:TIMEOUT" doc:name="Partner down">
+                <ee:transform doc:name="502">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{status: 502, message: "Partner API unreachable from " ++ p('env.label')}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus"><![CDATA[502]]></ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-continue>
+        </error-handler>
+    </flow>
+</mule>

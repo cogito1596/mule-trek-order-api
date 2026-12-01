@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd">
+
+    <!--
+        ONE properties file per environment: config/sandbox.yaml or config/uat.yaml
+        It holds plain AND encrypted ("![...]") values. It is loaded twice, on purpose:
+          configuration-properties  -> plain values      ${db.host}
+          secure-properties         -> encrypted values  ${secure::db.password}
+        mule.env picks the file (default sandbox; CloudHub gets it from deploy-config/<env>.properties)
+        mule.key decrypts it and is NEVER in Git:
+          Studio  : Run Configurations > Arguments > -M-Dmule.key=<key>
+          Jenkins : from Jenkins Credentials, sent to CloudHub as a hidden (secure) property
+    -->
+    <global-property name="mule.env" value="sandbox" doc:name="Default environment" />
+
+    <configuration-properties file="config/${mule.env}.yaml" doc:name="Plain properties" />
+
+    <secure-properties:config name="Secure_Properties_Config" file="config/${mule.env}.yaml" key="${mule.key}" doc:name="Encrypted properties (same file)">
+        <secure-properties:encrypt algorithm="AES" mode="CBC" />
+    </secure-properties:config>
+
+    <http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config">
+        <http:listener-connection host="0.0.0.0" port="${http.port}" />
+    </http:listener-config>
+
+    <http:request-config name="Partner_API_Request_config" doc:name="Partner (users) API" responseTimeout="${partner.api.timeoutMs}">
+        <http:request-connection protocol="HTTPS" host="${partner.api.host}" port="${partner.api.port}" />
+        <http:default-headers>
+            <!-- Secure values are read with the secure:: prefix -->
+            <http:default-header key="x-api-key" value="${secure::partner.apiKey}" />
+            <http:default-header key="x-client-id" value="${partner.clientId}" />
+        </http:default-headers>
+    </http:request-config>
+</mule>

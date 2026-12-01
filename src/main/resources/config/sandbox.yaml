@@ -1,0 +1,28 @@
+# =====================================================================
+#  SANDBOX - ALL app properties in ONE file: plain + encrypted together
+#  Plain value      ${db.host}               DataWeave: p('db.host')
+#  Encrypted value  ${secure::db.password}   DataWeave: p('secure::db.password')
+#  Encrypted values are "![...]" and decrypt only with the SANDBOX mule.key
+# =====================================================================
+app:
+  name: "mule-trek-order-api"
+
+env:
+  label: "SANDBOX"
+
+http:
+  port: "8081"      # CloudHub 2.0 always routes HTTP to 8081
+
+db:
+  host: "sbx-orders-db.mule-trek.local"
+  user: "sbx_order_user"
+  password: "![AU59pkFl85JdgnbpuvzHBHInAbkZOyTrKMXFoq5gh6g=]"
+
+partner:
+  clientId: "sbx-order-api-client"
+  apiKey: "![SEeURQH6+rujXkaykzwN1Nnu6Uy1E3kqe77wz+1EzVs=]"
+  clientSecret: "![wzQnDIWTe/lqdmJZL+dArI1IpTMnqN4vy+N1/MdDcNk=]"
+  api:
+    host: "jsonplaceholder.typicode.com"
+    port: "443"
+    timeoutMs: "10000"

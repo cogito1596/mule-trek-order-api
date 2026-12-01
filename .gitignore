@@ -1,0 +1,7 @@
+target/
+.mule/
+.settings/
+*.log
+# Encryption keys and passwords never go to GitHub
+LOCAL-ONLY-*.txt
+*.key

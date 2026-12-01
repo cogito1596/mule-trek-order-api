@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Used only by Jenkins (mvn -s .maven/settings.xml).
+  No secrets here: ${env.ANYPOINT_CLIENT_ID} / ${env.ANYPOINT_CLIENT_SECRET} are injected
+  by withCredentials() in the Jenkinsfile at build time.
+  "~~~Client~~~" tells Exchange we authenticate with a Connected App.
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 https://maven.apache.org/xsd/settings-1.0.0.xsd">
+  <servers>
+    <!-- publish (distributionManagement) -->
+    <server>
+      <id>anypoint-exchange</id>
+      <username>~~~Client~~~</username>
+      <password>${env.ANYPOINT_CLIENT_ID}~?~${env.ANYPOINT_CLIENT_SECRET}</password>
+    </server>
+    <!-- download Exchange dependencies -->
+    <server>
+      <id>anypoint-exchange-v3</id>
+      <username>~~~Client~~~</username>
+      <password>${env.ANYPOINT_CLIENT_ID}~?~${env.ANYPOINT_CLIENT_SECRET}</password>
+    </server>
+  </servers>
+</settings>
