@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 
 	<!-- groupId MUST be your Anypoint org ID (same value as ANYPOINT_ORG_ID in jenkins/pipeline.properties) -->
-	<groupId>e03e1c3e-3160-4205-a656-ba590543978a</groupId>
+	<groupId>03b78b49-1a68-42c9-bcbc-d028f47a2c34</groupId>
 	<artifactId>mule-trek-order-api</artifactId>
 	<!-- Jenkins overwrites this with APP_BASE_VERSION.BUILD_NUMBER (e.g. 1.0.7) so every Exchange publish is unique -->
 	<version>1.0.0</version>
@@ -66,7 +66,7 @@
 						<provider>MC</provider>
 						<environment>${deploy.anypointEnv}</environment>
 						<target>${deploy.target}</target>
-						<muleVersion>${app.runtime}</muleVersion>
+						<muleVersion>${deploy.muleVersion}</muleVersion>
 						<releaseChannel>${deploy.releaseChannel}</releaseChannel>
 						<javaVersion>${deploy.javaVersion}</javaVersion>
 						<applicationName>${deploy.appName}</applicationName>
@@ -179,7 +179,7 @@
 		<repository>
 			<id>anypoint-exchange</id>
 			<name>Anypoint Exchange Maven Facade</name>
-			<url>https://maven.anypoint.mulesoft.com/api/v3/organizations/e03e1c3e-3160-4205-a656-ba590543978a/maven</url>
+			<url>https://maven.anypoint.mulesoft.com/api/v3/organizations/03b78b49-1a68-42c9-bcbc-d028f47a2c34/maven</url>
 			<layout>default</layout>
 		</repository>
 	</distributionManagement>
